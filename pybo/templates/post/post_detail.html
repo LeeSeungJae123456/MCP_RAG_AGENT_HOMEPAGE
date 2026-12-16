@@ -1,0 +1,62 @@
+<meta charset="UTF-8">
+<h1> {{post.subject}}</h1>
+<p>{{ post.content }}</p>
+<button type="button" id="ai-summary" data-url="{{ url_for('ai.agent_run') }}" data-post-id="{{ post.id }}">
+    AI 요약
+</button>
+<p id="summary-result" role="status" style="white-space: pre-wrap"></p>
+
+<h2>댓글 {{ post.comments | length }}개</h2>
+<ul>
+    {% for comment in post.comments %}
+    <li>
+        {{ comment.content }}
+        <small>{{comment.author or '익명'}}</small>
+        {% if comment.create_date %}
+        <small>{{ comment.create_date.strftime('%Y-%m-%d') }}</small>
+        {% endif%}
+    </li>
+    {% endfor %}
+</ul>
+
+<form method="post" action="{{url_for('answer.create',post_id=post.id)}}">
+    <textarea name="content" required></textarea>
+    <input type="text" name="author" placeholder="작성자" required>
+    <button type="submit">댓글 등록</button>
+</form>
+
+<a href="{{ url_for('post.post_list') }}">목록</a>
+
+
+<script>
+    const summaryButton = document.getElementById("ai-summary");
+    const summaryResult = document.getElementById("summary-result");
+
+    summaryButton.addEventListener("click", async () => {
+        const postId = summaryButton.dataset.postId;
+        summaryResult.textContent = "게시글과 댓글을 요약하고 있어요.";
+        summaryButton.disabled = true;
+
+        try {
+            const response = await fetch(summaryButton.dataset.url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    question: `게시글 ID ${postId}를 get_post로 조회해 줘.
+본문의 핵심과 댓글에서 나온 의견을 한국어로 짧게 요약해 줘.
+댓글이 없으면 댓글이 없다고 알려줘.`
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error("요약 요청 실패");
+            }
+
+            summaryResult.textContent = await response.json();
+        } catch {
+            summaryResult.textContent = "지금은 요약을 가져올 수 없어요.";
+        } finally {
+            summaryButton.disabled = false;
+        }
+    });
+</script>

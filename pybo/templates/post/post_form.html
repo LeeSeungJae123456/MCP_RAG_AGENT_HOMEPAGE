@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>게시글 등록</title>
+</head>
+
+<body>
+    <h1>게시글 등록</h1>
+
+    <form method="post">
+        {{form.hidden_tag()}}
+        <p>{{form.subject.label}}{{ form.subject(required=True) }}</p>
+        <p>{{form.content.label }} {{ form.content(required=True) }}</p>
+        <p>{{form.tags.label}} {{form.tags(required=False)}}</p>
+        <p>{{form.author.label}}{{form.author(required=True)}}</p>
+        <button type="submit">저장</button>
+    </form>
+    <button type="button" id="ai-check" data-url="{{url_for('ai.agent_run') }}">AI로 점검</button>
+    <a href="{{ url_for('post.post_list') }}">목록</a>
+    <p id="ai-result"></p>
+
+    <script>
+        const button = document.getElementById("ai-check");
+        const result = document.getElementById("ai-result");
+
+        button.addEventListener("click", async () => {
+            const title = document.getElementById("subject").value;
+            const content = document.getElementById("content").value;
+
+            result.textContent = "AI가 점검 중이에요.";
+
+            try {
+                const response = await fetch(button.dataset.url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        question: `게시판에서 비슷한 글을 찾아 중복 가능성을 알려줘.
+관련 글이 있으면 제목과 ID를 알려줘.
+새 글로 올릴지 기존 글에 댓글로 달지 제안해 줘.
+추천 제목과 태그도 알려줘.
+
+제목: ${title}
+내용: ${content}`
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error("점검 요청 실패");
+                }
+
+                result.textContent = await response.json();
+            } catch {
+                result.textContent = "AI 점검 요청을 처리하지 못했어요.";
+            }
+        });
+    </script>
+</body>
+
+</html>

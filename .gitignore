@@ -1,0 +1,9 @@
+.env
+env/
+.venv/
+.venv313/
+.codesight-cache.json
+agent.log
+__pycache__/
+.DS_Store
+pybo.db

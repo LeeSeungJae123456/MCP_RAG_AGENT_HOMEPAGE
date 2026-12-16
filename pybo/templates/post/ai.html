@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>게시판 AI 도우미</title>
+</head>
+
+<body>
+    <h1>게시판 AI 도우미</h1>
+
+    <form id="rag-form" data-url="{{ url_for('ai.rag_ask') }}">
+        <label for="question">게시판에 대해 질문하기</label>
+        <input type="text" id="question" required>
+        <button type="submit">질문 보내기</button>
+    </form>
+
+    <h2>답변</h2>
+    <p id="answer" role="status" style="white-space: pre-wrap"></p>
+
+    <h2>참고 게시글</h2>
+    <ul id="sources"></ul>
+
+    <a href="{{ url_for('post.post_list') }}">게시판 목록</a>
+
+    <script>
+        const form = document.getElementById("rag-form");
+        const answer = document.getElementById("answer");
+        const sources = document.getElementById("sources");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const question = document.getElementById("question").value.trim();
+            if (!question) {
+                answer.textContent = "질문을 입력해 주세요.";
+                return;
+            }
+
+            answer.textContent = "답변을 찾는 중이에요.";
+            sources.replaceChildren();
+
+            try {
+                const response = await fetch(form.dataset.url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ question })
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    answer.textContent = data.error || "답변을 가져오지 못했어요.";
+                    return;
+                }
+
+                answer.textContent = data.answer;
+                for (const source of data.sources) {
+                    const item = document.createElement("li");
+                    item.textContent = `${source.title} (게시글 ID: ${source.post_id})`;
+                    sources.appendChild(item);
+                }
+            } catch {
+                answer.textContent = "답변을 가져오지 못했어요.";
+            }
+        });
+    </script>
+</body>
+
+</html>
